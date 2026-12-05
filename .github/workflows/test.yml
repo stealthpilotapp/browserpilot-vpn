@@ -1,0 +1,26 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: build and test (macOS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Formatting
+        run: test -z "$(gofmt -l $(git ls-files '*.go' | grep -v '^third_party/'))"
+      - run: go vet ./...
+      - name: Build as the app does
+        run: CGO_ENABLED=0 go build -buildvcs=false -trimpath -tags PSIPHON_DISABLE_INPROXY,PSIPHON_DISABLE_QUIC,PSIPHON_DISABLE_GQUIC -o /dev/null .
+      - run: go test ./...
